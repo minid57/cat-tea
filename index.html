@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>貓掌下午茶</title>
+<style>
+:root{--ink:#412b42;--jam:#9d3560;--paper:#fffaf3;--pink:#ffe4e9}*{box-sizing:border-box}body{margin:0;background:#fff2e5;color:var(--ink);font:16px system-ui,sans-serif}main{max-width:700px;margin:auto;padding:16px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-family:Georgia,serif;font-size:clamp(27px,7vw,43px);margin:4px 0}button,a{font:inherit}button{border:0;border-radius:12px;padding:10px 15px;min-height:46px;background:var(--jam);color:white;cursor:pointer;font-weight:700}button.alt{background:#f8e7df;color:var(--ink)}button:disabled{opacity:.48;cursor:default}a{color:var(--jam)}.counter{border:2px solid #fff;background:repeating-linear-gradient(90deg,#fce1dc 0 24px,#ffece6 24px 48px);border-radius:25px;overflow:hidden;margin:12px 0;box-shadow:0 8px 24px #75404b1c}canvas{display:block;width:100%;height:auto}.panel{background:var(--paper);border:1px solid #eed3cb;border-radius:22px;padding:17px}.stage{margin:0 0 8px;display:flex;gap:5px}.stage span{flex:1;height:7px;border-radius:5px;background:#efddd8}.stage .active{background:#ad456c}.stage .done{background:#7e9162}h2{margin:4px 0 5px;font-size:24px}p{margin:6px 0 12px;line-height:1.5}.buttons{display:flex;gap:8px;flex-wrap:wrap}.music{margin-top:13px;font-size:14px}progress{width:100%;accent-color:var(--jam);height:18px}#hint{min-height:1.5em;color:#754058}button:focus-visible,a:focus-visible{outline:3px solid #4f5680;outline-offset:2px}#oven{position:relative;height:18px;background:#eed9cf;border-radius:9px;overflow:hidden;margin-bottom:12px}.zone{position:absolute;left:58%;width:18%;height:100%;background:#9bb683}#needle{position:absolute;left:0;width:5px;height:100%;background:#682644}
+</style>
+<main>
+<header><h1>貓掌下午茶</h1><button class="alt" type="button" id="sound" aria-pressed="false">音樂：關</button></header>
+<div class="counter"><canvas id="art" width="640" height="300" aria-label="貓咪主廚和蛋糕料理台"></canvas></div>
+<section class="panel"><div class="stage" id="stages" aria-hidden="true"></div><h2 id="title"></h2><p id="instruction"></p><div id="work"></div><p id="hint" role="status"></p><div class="buttons" id="buttons"></div></section>
+<div class="music"><a id="mv" href="https://www.youtube.com/watch?v=7HDeem-JaSY" target="_blank" rel="noopener noreferrer">聽 (G)I-DLE〈Queencard〉官方 MV ↗</a></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const recipes={草莓:{cream:'#f090a4',crumb:'#dba468',emoji:'🍓'},巧克力:{cream:'#89534d',crumb:'#b78357',emoji:'🍫'},抹茶:{cream:'#99ac6a',crumb:'#caaf6d',emoji:'🍵'}};
+const stages=['選蛋糕口味','拌麵糊','烤蛋糕','擠奶油','裝飾蛋糕'];
+const ctx=$('art').getContext('2d');
+let step=0,flavor='草莓',mixed=0,piped=0,toppings=[],score=0,ovenStart=0,ovenValue=0,ovenFrame=0;
+let audio,playing=false,timer,notes=0;
+const tune=[72,76,79,76,74,77,81,77,76,79,84,79,77,74,72,0];
+function sound(on){
+ playing=on; clearInterval(timer); $('sound').setAttribute('aria-pressed',String(on));$('sound').textContent='音樂：'+(on?'開':'關');
+ if(!on)return;
+ const Audio=window.AudioContext||window.webkitAudioContext;
+ if(!Audio){sound(false);return}
+ try{
+  audio??=new Audio();audio.resume().catch(()=>sound(false));
+  const tick=()=>{
+   if(document.hidden)return;
+   const midi=tune[notes++%tune.length];if(!midi)return;
+   const now=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+   o.frequency.value=440*2**((midi-69)/12);g.gain.setValueAtTime(.001,now);
+   g.gain.exponentialRampToValueAtTime(.09,now+.02);g.gain.exponentialRampToValueAtTime(.001,now+.24);
+   o.connect(g);g.connect(audio.destination);o.start();o.stop(now+.24);
+  };tick();timer=setInterval(tick,270);
+ }catch{sound(false)}
+}
+$('sound').onclick=()=>sound(!playing);
+$('mv').onclick=()=>sound(false);
+function oval(x,y,rx,ry,fill){ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
+function poly(points,fill){ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+function round(x,y,w,h,r,fill){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill()}
+function draw(){
+ const recipe=recipes[flavor];ctx.clearRect(0,0,640,300);
+ round(244,34,348,202,22,'#fff6ea');round(340,52,166,128,22,'#eea5a2');round(355,66,136,96,16,'#bc7783');
+ for(let i=0;i<3;i++)oval(386+i*39,172,7,7,'#fff6ea');
+ oval(161,218,86,83,'#e69a74');
+ poly([[84,140],[91,68],[142,112]],'#e69a74');poly([[239,140],[232,68],[181,112]],'#e69a74');
+ poly([[99,122],[102,87],[124,113]],'#f6b1ac');poly([[225,122],[221,87],[200,114]],'#f6b1ac');
+ oval(161,149,83,58,'#e69a74');oval(161,168,54,34,'#ffe4bf');
+ for(const x of [130,192]){oval(x,148,5,8,'#412b42');oval(x+(x<160?-14:14),163,9,5,'#ed8292')}
+ oval(161,163,7,4,'#ad4b60');
+ ctx.beginPath();ctx.moveTo(145,171);ctx.quadraticCurveTo(154,180,161,170);ctx.quadraticCurveTo(169,180,177,171);ctx.lineWidth=3;ctx.strokeStyle='#795063';ctx.stroke();
+ round(120,74,81,30,9,'#fffef7');for(const x of [123,160,196])oval(x,68,25,23,'#fffef7');
+ poly([[113,193],[208,193],[221,263],[102,263]],'#ae4166');
+ round(0,222,640,78,0,'#d39273');oval(434,262,128,15,'#aa695d');oval(430,251,126,19,'#fff4dd');
+ if(step<=2){
+  oval(428,214,100,14,'#b4c69b');
+  poly([[328,211],[350,250],[499,250],[528,211]],'#88a77f');oval(428,211,99,16,'#e8efd2');
+  if(step>0){oval(429,213,83,12,recipe.crumb);ctx.save();ctx.translate(435,216);ctx.rotate((mixed%5-2)*.26);round(-5,-92,10,88,5,'#9e6b50');ctx.restore()}
+ }else{
+  round(345,174,171,77,18,recipe.crumb);
+  round(345,208,171,12,6,recipe.cream);
+  oval(430,177,85,23,step>3?recipe.cream:recipe.crumb);
+  for(let i=0;i<piped;i++)oval(373+i*29,176-(i%2)*9,13,8,'#fff4e5');
+  ctx.font='29px system-ui';ctx.textAlign='center';
+  toppings.forEach((item,i)=>ctx.fillText(item,377+i*35,166-(i%2)*16));
+ }
+}
+function button(label,action,alt=false){const b=document.createElement('button');b.textContent=label;if(alt)b.className='alt';b.onclick=action;$('buttons').append(b);return b}
+function progress(value,max){const p=document.createElement('progress');p.max=max;p.value=value;p.setAttribute('aria-label',$('title').textContent+'進度');$('work').append(p)}
+function bake(){
+ ovenValue=((performance.now()-ovenStart)/1600)%1;
+ const needle=$('needle');
+ if(needle){needle.style.left=ovenValue*100+'%';ovenFrame=requestAnimationFrame(bake)}
+}
+function next(){step++;if(step===2)ovenStart=performance.now();render()}
+function render(message=''){
+ cancelAnimationFrame(ovenFrame);
+ $('work').replaceChildren();$('buttons').replaceChildren();$('hint').textContent=message;
+ $('stages').replaceChildren(...stages.map((_,i)=>{const s=document.createElement('span');s.className=i===step?'active':i<step?'done':'';return s}));
+ $('title').textContent=stages[step]||'下午茶開桌！';
+ switch(step){
+ case 0:
+  $('instruction').textContent='貓咪主廚準備好啦！選一款口味開始做蛋糕。';
+  for(const name of Object.keys(recipes))button(recipes[name].emoji+' '+name,()=>{flavor=name;next()});
+  break;
+ case 1:{
+  $('instruction').textContent='點 8 下攪拌，把麵糊拌到滑順。';
+  progress(mixed,8);
+  button('攪拌 '+mixed+'／8',()=>{mixed++;if(mixed===8){score+=25;next()}else render('拌好了 '+mixed+' 下')});break;
+ }
+ case 2:
+  $('instruction').textContent='等指針跑到綠色區域，按「取出蛋糕」。沒抓到可以再試。';
+  $('work').innerHTML='<div id="oven" aria-hidden="true"><span class="zone"></span><span id="needle"></span></div>';
+  bake();button('取出蛋糕',()=>{if(ovenValue>=.58&&ovenValue<=.76){score+=35;next()}else $('hint').textContent='還差一點，再抓一次綠色區域！'});
+  button('請貓咪幫忙取出',()=>{score+=25;next()},true);break;
+ case 3:
+  $('instruction').textContent='擠 5 朵奶油，鋪好蛋糕表面。';
+  progress(piped,5);
+  button('擠奶油 '+piped+'／5',()=>{piped++;if(piped===5){score+=20;next()}else render('已擠 '+piped+' 朵')});break;
+ case 4:
+  $('instruction').textContent='挑選最多 4 個裝飾，至少放 1 個才能上桌。';
+  for(const [icon,name] of [['🍓','草莓'],['🫐','藍莓'],['⭐','星星糖'],['🍫','巧克力']]){
+   button(icon+' '+name,()=>{if(toppings.length<4){toppings.push(icon);render('已放 '+toppings.length+' 個裝飾')}},true).disabled=toppings.length>=4;
+  }
+  if(toppings.length)button('重做裝飾',()=>{toppings=[];render()},true);
+  button('上桌',()=>{score+=5*toppings.length;next()}).disabled=!toppings.length;break;
+ default:
+  $('instruction').textContent=flavor+'蛋糕完成！今日下午茶得到 '+score+'／100 分。';
+  button('再做一個蛋糕',()=>{step=mixed=piped=score=0;toppings=[];flavor='草莓';render()});
+ }
+ draw();
+}
+render();
+</script></html>
